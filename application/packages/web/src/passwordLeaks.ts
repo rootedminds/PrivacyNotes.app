@@ -5,6 +5,7 @@
  * The host is in the three content security policies.
  */
 import { bytesToHex } from '@notes/shared';
+import { isHomelabMode } from './homelab';
 import { createListeners } from './listeners';
 import { vaultRatingsChanged, type LoginToRate } from './passwordStrength';
 import type { LeakResults } from './userSettingsShape';
@@ -13,6 +14,9 @@ const RANGE_URL = 'https://api.pwnedpasswords.com/range/';
 
 /** How many times the password was seen in known data breaches (0: never). */
 export async function pwnedCount(password: string, fetchRange: typeof fetch = fetch): Promise<number> {
+  if (isHomelabMode()) {
+    throw new Error('Password leak checks are disabled in homelab mode.');
+  }
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(password)));
   const hash = bytesToHex(digest).toUpperCase();
   const res = await fetchRange(RANGE_URL + hash.slice(0, 5), {

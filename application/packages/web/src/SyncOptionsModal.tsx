@@ -36,6 +36,8 @@ import { isDemoMode } from './demo';
 import { useUnsyncedLocalVault } from './localOnly';
 import { DemoAccountTeaser } from './DemoAccountTeaser';
 import { LocalOnlyNotice } from './LocalOnlyNotice';
+import { isHomelabMode } from './homelab';
+import { HomelabServerPanel } from './HomelabServerPanel';
 import { usePaneTab } from './settingsPaneTab';
 import { PlanSummary } from './syncOptions/PlanSummary';
 import { StoragePanel } from './syncOptions/StoragePanel';
@@ -703,11 +705,17 @@ export function SyncOptionsModal({ onClose, onOpenUpgrade, onSignOut, onSyncNow,
         )}
 
         {/* ── Sync tab ── */}
-        {tab === 'sync' && <SyncPanel onSyncNow={onSyncNow} supabase={supabase} onOpenNote={onOpenNote} onOpenAutoBackup={onOpenAutoBackup} onTurnOnLocalSync={() => graduateLocalVault({ enableSync: true })} />}
+        {tab === 'sync' && (
+          <div className="space-y-4">
+            {isHomelabMode() && <HomelabServerPanel variant="settings" />}
+            <SyncPanel onSyncNow={onSyncNow} supabase={supabase} onOpenNote={onOpenNote} onOpenAutoBackup={onOpenAutoBackup} onTurnOnLocalSync={() => graduateLocalVault({ enableSync: true })} />
+          </div>
+        )}
 
         {/* ── Me tab (ID & Sync - the full sync readout) ── */}
         {tab === 'me' && (meSection === 'overview' || !authed) && (
           <>
+            {isHomelabMode() && <HomelabServerPanel variant="settings" />}
             <SyncPanel pubkey={authed?.pubkey} onSyncNow={onSyncNow} supabase={supabase} autoVerify={autoVerify} onOpenNote={onOpenNote} onOpenAutoBackup={onOpenAutoBackup} localStorageBytes={localStorageBytes ?? vaultUsedBytes} storageReport={storageReport ?? (quota ? { serverNotesBytes: quota.totalBytes, serverFilesBytes: quota.imageBytes, localBytes: localStorageBytes ?? vaultUsedBytes } : undefined)} onTurnOnLocalSync={() => graduateLocalVault({ enableSync: true })} />
             <HelpChip surface="me" />
           </>

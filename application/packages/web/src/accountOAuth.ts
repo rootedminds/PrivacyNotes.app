@@ -4,6 +4,7 @@ import { guardAccountSessionWrite, MfaCancelledError, mfaSessionIdentity } from 
 import { isDemoMode } from './demo';
 import { jwtClaims } from './jwtClaims';
 import { isBackendNetworkAllowed, isLocalOnly, LocalOnlyNetworkBlockedError } from './localOnly';
+import { getHomelabServerUrl, isHomelabMode } from './homelab';
 
 export type AccountOAuthProvider = 'google' | 'apple' | 'github';
 type ExchangeContext = {
@@ -55,12 +56,30 @@ export function accountOAuthFetch(url: string, storageKey: string): typeof fetch
     if (isLocalOnly() && !isBackendNetworkAllowed()) {
       throw new LocalOnlyNetworkBlockedError();
     }
+    let fetchInput: RequestInfo | URL = input;
     const requestUrl = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
+    let expectedAuthTokenUrl = authTokenUrl;
+    if (isHomelabMode()) {
+      const targetBase = getHomelabServerUrl();
+      if (!targetBase) {
+        throw new LocalOnlyNetworkBlockedError();
+      }
+      const targetParsed = new URL(targetBase);
+      requestUrl.protocol = targetParsed.protocol;
+      requestUrl.host = targetParsed.host;
+      const basePath = targetParsed.pathname.replace(/\/+$/, '');
+      if (basePath && basePath !== '/') {
+        requestUrl.pathname = `${basePath}${requestUrl.pathname}`;
+      }
+      requestUrl.searchParams.delete('forceFunctionRegion');
+      expectedAuthTokenUrl = `${targetBase.replace(/\/+$/, '')}/auth/v1/token`;
+      fetchInput = input instanceof Request ? new Request(requestUrl.toString(), input) : requestUrl.toString();
+    }
     const active = exchanges.get(storageKey);
-    const context = active && !active.requestClaimed && requestUrl.origin + requestUrl.pathname === authTokenUrl &&
+    const context = active && !active.requestClaimed && requestUrl.origin + requestUrl.pathname === expectedAuthTokenUrl &&
       requestUrl.searchParams.get('grant_type') === active.grantType ? active : undefined;
     if (context) context.requestClaimed = true;
-    const result = await fetch(input, withRestDeadline(requestUrl, init));
+    const result = await fetch(fetchInput, withRestDeadline(requestUrl, init));
     if (context && result.ok) {
       const data = await result.clone().json();
       if (typeof data?.access_token !== 'string' || typeof data?.user?.id !== 'string') throw new Error('The sign-in response was invalid.');

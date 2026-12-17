@@ -1,0 +1,37 @@
+services:
+  privacynotes-homelab:
+    build:
+      context: ..
+      dockerfile: homelab-server/Dockerfile
+    container_name: privacynotes-homelab
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    volumes:
+      - homelab_data:/data
+    environment:
+      - PORT=8787
+      - DATA_DIR=/data
+      - WEB_DIST_DIR=/app/web-dist
+
+  # Optional HTTPS reverse proxy (recommended on LAN/Tailscale so WebCrypto works in all browsers).
+  # Update Caddyfile with your homelab hostname before enabling (`docker compose --profile tls up -d`).
+  caddy:
+    image: caddy:2-alpine
+    container_name: privacynotes-caddy
+    profiles: ["tls"]
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - privacynotes-homelab
+
+volumes:
+  homelab_data:
+  caddy_data:
+  caddy_config:

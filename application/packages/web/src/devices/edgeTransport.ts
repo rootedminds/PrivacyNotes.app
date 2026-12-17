@@ -1,5 +1,6 @@
 import { pinFunctionRegion, type SupabaseClient } from '@notes/shared';
 import { isDemoMode } from '../demo';
+import { isHomelabMode } from '../homelab';
 import { isUnsyncedLocalVault } from '../localOnly';
 
 // ------------------------------------------------------------------
@@ -72,7 +73,7 @@ let edgeWarmupFired = false;
  * happened.
  */
 export function warmAuthEdgeFunctions(): void {
-  if (edgeWarmupFired || isDemoMode() || isUnsyncedLocalVault()) return;
+  if (edgeWarmupFired || isDemoMode() || isUnsyncedLocalVault() || isHomelabMode()) return;
   edgeWarmupFired = true;
   const base = import.meta.env.VITE_SUPABASE_URL as string | undefined;
   if (!base) return;

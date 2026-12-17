@@ -18,7 +18,10 @@
     "android:dev": "tauri android dev --host --features devtools",
     "android:build": "tauri android build --aab",
     "android:build:apk": "tauri android build --apk --target aarch64 armv7",
-    "android:build:direct": "VITE_ANDROID_DIST=direct pnpm android:build:apk"
+    "android:build:direct": "VITE_ANDROID_DIST=direct pnpm android:build:apk",
+    "android:build:homelab": "tauri android build --config src-tauri/tauri.homelab.conf.json --apk --target aarch64 armv7",
+    "android:build:homelab:debug": "tauri android build --config src-tauri/tauri.homelab.conf.json --apk --debug --target aarch64",
+    "build:homelab": "tauri build --config src-tauri/tauri.homelab.conf.json"
   },
   "devDependencies": {
     "@tauri-apps/cli": "~2.13.0"

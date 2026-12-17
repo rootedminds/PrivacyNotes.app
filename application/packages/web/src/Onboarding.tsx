@@ -9,6 +9,7 @@ import { LandingPage, FX_CSS } from './LandingPage';
 import { LogoIcon } from './LogoIcon';
 import { Brand } from './Brand';
 import { isInstalledApp } from './onboarding/shared';
+import { hasHomelabSyncServer, isHomelabMode } from './homelab';
 import type { Mode } from './onboarding/shared';
 import { ChooseMode } from './onboarding/ChooseMode';
 import { KeyCustodyChoice, OAuthHandoffStep } from './onboarding/OAuthSteps';
@@ -88,7 +89,7 @@ export function Onboarding({ onAuthedEnterApp }: { onAuthedEnterApp?: () => void
   const [trustDevice, setTrustDevice] = useState(true);
   // Whether a new phrase account syncs (GitHub #821): a phrase sign-up
   // starts on this device only, and SignInStep applies it as the sync pause.
-  const [syncOn, setSyncOn] = useState(false);
+  const [syncOn, setSyncOn] = useState(() => isHomelabMode() && hasHomelabSyncServer());
 
   // True while hydration is still running after an OAuth redirect. Shows
   // the setup screen with a spinner immediately so the user doesn't stare
@@ -134,9 +135,10 @@ export function Onboarding({ onAuthedEnterApp }: { onAuthedEnterApp?: () => void
   // Installed apps creating a phrase vault with Sync off start completely
   // offline and must not pre-warm backend edge functions.
   const isLocalOnlyCreate =
-    (mode === 'create' || (mode === 'signin' && preSignInMode === 'create')) &&
-    !syncOn &&
-    isInstalledApp();
+    ((mode === 'create' || (mode === 'signin' && preSignInMode === 'create')) &&
+      !syncOn &&
+      (isInstalledApp() || isHomelabMode())) ||
+    (isHomelabMode() && !hasHomelabSyncServer());
 
   // Warm the NotesView chunk and the sign-in edge functions as soon as the
   // visitor commits to an auth flow (any phrase step, or any OAuth setup

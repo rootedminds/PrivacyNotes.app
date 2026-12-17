@@ -17,6 +17,7 @@
  */
 
 import { APP_ORIGIN, BETA_ORIGIN, isBetaHost } from './hosts';
+import { isHomelabMode } from './homelab';
 
 const DEMO_HOSTNAME = 'try.privacynotes.app';
 
@@ -142,7 +143,7 @@ export function credentialKey(base: string): string {
  * the server.
  */
 export function proUnlocked(isPro: boolean | null | undefined): boolean {
-  return (isPro ?? false) || isDemoMode();
+  return (isPro ?? false) || isDemoMode() || isHomelabMode();
 }
 
 /**

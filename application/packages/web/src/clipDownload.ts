@@ -9,6 +9,7 @@
  * reasons the screens explain.
  */
 import { isDemoMode } from './demo';
+import { isHomelabMode } from './homelab';
 import type { TokenSource } from './sessionToken';
 import { detectPlatform } from './devices';
 
@@ -45,7 +46,9 @@ export async function clipDownload(url: string, kind: ClipKind, token: TokenSour
   // `#phrase=` link holds its secret there. The clip still names the address
   // the person gave when the download landed on it.
   const { sent, hash } = splitFragment(url);
-  const got = detectPlatform() === 'web' || isDemoMode() ? await viaWorker(sent, kind, token) : await viaDevice(sent, kind);
+  const useWorker = detectPlatform() === 'web' || isDemoMode();
+  if (useWorker && isHomelabMode()) throw new ClipError('refused');
+  const got = useWorker ? await viaWorker(sent, kind, token) : await viaDevice(sent, kind);
   return hash && got.url === sent ? { ...got, url: sent + hash } : got;
 }
 

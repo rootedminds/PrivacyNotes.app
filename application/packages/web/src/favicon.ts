@@ -6,6 +6,7 @@
 
 import { detectPlatform } from './devices';
 import { isDemoMode } from './demo';
+import { isHomelabMode } from './homelab';
 import { APEX_ORIGIN, usesOfficialServer } from './hosts';
 
 /**
@@ -48,7 +49,7 @@ function isPrivateHost(host: string): boolean {
  * link and login domain to our Worker and on to the icon source.
  */
 export function faviconUrl(domain: string): string {
-  if (isDemoMode()) return '';
+  if (isDemoMode() || isHomelabMode()) return '';
   const d = domain.replace(/^www\./, '').toLowerCase().trim();
   if (!d || isPrivateHost(d)) return '';
   const native = detectPlatform() !== 'web';

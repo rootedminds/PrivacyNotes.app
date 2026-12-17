@@ -4,6 +4,7 @@
  * learns what was typed. Rows sort by rank: "Paris" finds France before Texas.
  */
 import { MAP_ORIGIN } from './hosts';
+import { isHomelabMode } from './homelab';
 import { LOCALE_TO_SLUG } from './localeRoutes';
 import { foldForMatch } from './textMatch';
 
@@ -1068,6 +1069,7 @@ export function nearestPlace(rows: PlaceList, lat: number, lng: number, maxKm = 
  * tries again.
  */
 export function loadPlaces(locale: string): Promise<PlaceList> {
+  if (isHomelabMode()) return Promise.reject(new Error('places unavailable'));
   const known = loaded.get(locale);
   if (known) return known;
   const promise = (async () => {

@@ -1,0 +1,13 @@
+{
+  "name": "privacynotes-homelab-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Self-hosted zero-knowledge sync server for PrivacyNotes homelab deployments",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}

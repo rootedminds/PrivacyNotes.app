@@ -56,6 +56,10 @@ src-tauri/gen/android/app/src/main/res/drawable/*
 src-tauri/gen/android/app/src/main/res/xml/*
 !src-tauri/gen/android/app/src/main/res/xml/data_extraction_rules.xml
 !src-tauri/gen/android/app/src/main/res/xml/file_paths.xml
+!src-tauri/gen/android/app/src/main/res/values/
+src-tauri/gen/android/app/src/main/res/values/*
+!src-tauri/gen/android/app/src/main/res/values/strings.xml
+!src-tauri/gen/android/app/src/main/res/values/themes.xml
 !src-tauri/gen/android/app/src/main/java/
 src-tauri/gen/android/app/src/main/java/*
 !src-tauri/gen/android/app/src/main/java/app/

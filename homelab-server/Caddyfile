@@ -1,0 +1,15 @@
+# Replace notes.home.arpa with your homelab domain (or Tailscale MagicDNS hostname).
+# For local-only LAN domains, Caddy issues an internal self-signed root cert (`tls internal`).
+notes.home.arpa {
+  tls internal
+
+  reverse_proxy privacynotes-homelab:8787
+
+  header {
+    Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    X-Content-Type-Options "nosniff"
+    X-Frame-Options "DENY"
+    Referrer-Policy "no-referrer"
+    Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' data: blob:; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
+  }
+}

@@ -1,0 +1,122 @@
+name: Homelab Build (Android APK & Web/Server)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: homelab-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: application/package.json
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: application/pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: application
+        run: pnpm install --frozen-lockfile
+
+      - name: Type-check & KATs
+        working-directory: application
+        run: |
+          pnpm typecheck
+          pnpm test:crypto
+          pnpm test:backup
+
+      - name: Build Homelab Web App
+        working-directory: application
+        run: pnpm build:homelab
+
+      - name: Run Homelab Sync E2E Tests
+        run: node --test homelab-server/test-homelab.mjs
+
+      - name: Upload Homelab Web & Server Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: privacynotes-homelab-web-and-server
+          path: |
+            application/packages/web/dist/
+            homelab-server/server.mjs
+            homelab-server/package.json
+            homelab-server/Dockerfile
+            homelab-server/docker-compose.yml
+            homelab-server/Caddyfile
+            HOMELAB.md
+
+  android-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: application/package.json
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: application/pnpm-lock.yaml
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK Platform 37.1, Build-Tools 37.0.0 & NDK 28.2
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-37.1" "build-tools;37.0.0" "ndk;28.2.13676358"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+
+      - name: Setup Rust with Android targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: application/packages/desktop/src-tauri
+
+      - name: Install JS dependencies
+        working-directory: application
+        run: pnpm install --frozen-lockfile
+
+      - name: Apply Android Icons & Build Homelab APK (Debug-signed for sideloading)
+        working-directory: application
+        run: |
+          pnpm --filter desktop android:icons
+          pnpm --filter desktop android:build:homelab:debug
+
+      - name: Upload Homelab Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: privacynotes-homelab-android-apk
+          path: application/packages/desktop/src-tauri/gen/android/app/build/outputs/apk/**/*.apk

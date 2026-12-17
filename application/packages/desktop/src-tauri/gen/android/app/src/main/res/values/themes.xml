@@ -1,0 +1,3 @@
+<resources>
+    <style name="Theme.privacynotes" parent="Theme.MaterialComponents.DayNight.NoActionBar" />
+</resources>

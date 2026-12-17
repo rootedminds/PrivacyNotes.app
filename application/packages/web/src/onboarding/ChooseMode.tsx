@@ -8,6 +8,8 @@ import { warmAuthEdgeFunctions } from '../devices';
 import { ensureOwnStorageLoaded } from '../i18n';
 import { PrivacyLadder } from '../PrivacyLadder';
 import { isUnsyncedLocalVault } from '../localOnly';
+import { isHomelabMode } from '../homelab';
+import { HomelabServerPanel } from '../HomelabServerPanel';
 import { marketingHomeHref } from '../siteLinks';
 import { Badge, Button, ButtonRow, TextField } from '../ui';
 import { isImeComposing } from '../imeComposing';
@@ -262,7 +264,10 @@ export function ChooseMode({ onPick }: { onPick: (m: Mode) => void }) {
       )}
 
       <div className="grid sm:grid-cols-2 gap-4">
-        {/* Easy & Convenient - OAuth providers */}
+        {/* Easy & Convenient - OAuth providers (or Homelab server setup in homelab mode) */}
+        {isHomelabMode() ? (
+          <HomelabServerPanel variant="card" />
+        ) : (
         <div className="rounded-2xl border border-[var(--wl-line)] bg-[var(--wl-bg)] shadow-sm p-3.5 sm:p-5 flex flex-col gap-3">
           <div className="flex-1 flex flex-col items-center text-center">
             <div className="mb-2 flex flex-wrap items-center justify-center gap-1.5">
@@ -297,6 +302,7 @@ export function ChooseMode({ onPick }: { onPick: (m: Mode) => void }) {
             <p className="text-body text-danger">{oauthError}</p>
           )}
         </div>
+        )}
 
         {/* Local-only (apps) / Anonymous phrase (web) */}
         <div className="rounded-2xl border border-[var(--wl-line)] bg-[var(--wl-bg)] shadow-sm p-3.5 sm:p-5 flex flex-col gap-3">
@@ -346,7 +352,7 @@ export function ChooseMode({ onPick }: { onPick: (m: Mode) => void }) {
                 comparison sits under both cards. The question sits above its
                 button, never beside it: a translation runs longer than the
                 English and has no room in half a card. */}
-            {installed ? compareToggle : (
+            {installed || isHomelabMode() ? compareToggle : (
               <div className="space-y-1.5">
                 <p className="text-small text-[var(--wl-sub)] text-center text-balance">
                   {t('chooseMode.webLocalTitle')}
@@ -368,7 +374,7 @@ export function ChooseMode({ onPick }: { onPick: (m: Mode) => void }) {
           </div>
         </div>
 
-        {!installed && <div className="sm:col-span-2">{compareToggle}</div>}
+        {!installed && !isHomelabMode() && <div className="sm:col-span-2">{compareToggle}</div>}
       </div>
 
       {ladderOpen && <PrivacyLadder id="pn-signin-ladder" tone="washi" />}

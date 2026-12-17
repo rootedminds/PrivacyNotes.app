@@ -3,6 +3,7 @@ import type { NotesIndexOps } from './searchIndexSync';
 import { PLUGINS_ORIGIN } from './hosts';
 import { useSyncExternalStore } from 'react';
 import { isDemoMode, proUnlocked } from './demo';
+import { isHomelabMode } from './homelab';
 import { MEANING_FLAG, pluginFlagOn, pluginState, setPlanPro, setPluginState, usePluginState, type PluginState } from './plugins/pluginState';
 
 /**
@@ -24,6 +25,7 @@ import { MEANING_FLAG, pluginFlagOn, pluginState, setPlanPro, setPluginState, us
 const ON_DEVICE_AI_RELEASED = true;
 
 export function onDeviceAiShown(): boolean {
+  if (isHomelabMode()) return false;
   return ON_DEVICE_AI_RELEASED || import.meta.env.DEV;
 }
 
@@ -35,6 +37,7 @@ export function onDeviceAiShown(): boolean {
 const PLUGINS_RELEASED = true;
 
 export function pluginsShown(): boolean {
+  if (isHomelabMode()) return false;
   return PLUGINS_RELEASED || import.meta.env.DEV;
 }
 

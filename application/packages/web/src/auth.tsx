@@ -99,6 +99,7 @@ import { useCustody } from './authCustody';
 import { useOAuthFlows } from './authOAuth';
 import './refusedPhrases';
 import { accountOAuthFetch, supabaseAuthStorageKey } from './accountOAuth';
+import { HOMELAB_ANON_KEY, HOMELAB_PLACEHOLDER_URL, isHomelabMode } from './homelab';
 import './syncPause';
 import './authOwnStorage';
 import type { RestoredVault } from './authOwnStorage';
@@ -159,7 +160,13 @@ const hmrGlobal = globalThis as unknown as {
 // session and before App.tsx reads a phrase or a wrap (signOutFinish.ts,
 // beta.privacynotes.app #211).
 finishInterruptedSignOut();
-const AUTH_STORAGE_KEY = supabaseAuthStorageKey(import.meta.env.VITE_SUPABASE_URL);
+const SUPABASE_BASE_URL = isHomelabMode()
+  ? HOMELAB_PLACEHOLDER_URL
+  : (import.meta.env.VITE_SUPABASE_URL || HOMELAB_PLACEHOLDER_URL);
+const SUPABASE_ANON_KEY = isHomelabMode()
+  ? HOMELAB_ANON_KEY
+  : (import.meta.env.VITE_SUPABASE_ANON_KEY || HOMELAB_ANON_KEY);
+const AUTH_STORAGE_KEY = supabaseAuthStorageKey(SUPABASE_BASE_URL);
 /** At most one registration a minute after `session_unbound`: the sync poll asks every 30 seconds. */
 const REGISTER_AGAIN_GAP_MS = 60_000;
 // A tab that is not trusted keeps its secrets in memory (trustStorage.ts):
@@ -173,12 +180,12 @@ setSessionStorageName(AUTH_STORAGE_KEY);
 const supabase =
   (import.meta.env.DEV && hmrGlobal.__pnSupabase) ||
   createSupabaseClient(
-    import.meta.env.VITE_SUPABASE_URL,
-    import.meta.env.VITE_SUPABASE_ANON_KEY,
+    SUPABASE_BASE_URL,
+    SUPABASE_ANON_KEY,
     {
       storage: trustAwareStorage,
       storageKey: AUTH_STORAGE_KEY,
-      fetch: accountOAuthFetch(import.meta.env.VITE_SUPABASE_URL, AUTH_STORAGE_KEY),
+      fetch: accountOAuthFetch(SUPABASE_BASE_URL, AUTH_STORAGE_KEY),
       // PKCE for every OAuth flow, web and native: the provider returns a
       // one-time code that only the install holding the verifier can
       // exchange, so a callback URL is worthless to anyone who did not
@@ -194,7 +201,7 @@ if (import.meta.env.DEV) hmrGlobal.__pnSupabase = supabase;
 // The account-switch question asks the server which account a typed phrase
 // signs for, through this client, and every such question goes out with the
 // anon key rather than the session.
-registerIdentityClient(supabase, import.meta.env.VITE_SUPABASE_ANON_KEY ?? null);
+registerIdentityClient(supabase, SUPABASE_ANON_KEY);
 
 // Breadcrumb every lifecycle event supabase-js emits - including the
 // SIGNED_OUT that fires when a definitive refresh failure removes the

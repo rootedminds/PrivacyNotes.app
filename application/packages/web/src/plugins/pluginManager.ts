@@ -1,4 +1,5 @@
 import { isDemoMode } from '../demo';
+import { isHomelabMode } from '../homelab';
 import { PLUGINS_ORIGIN } from '../hosts';
 import { sha256Hex } from '../sha256Hex';
 import { setPluginStopper, stopJobsForPlugin } from './jobs';
@@ -53,6 +54,9 @@ export async function fetchChecked(
       return kept;
     }
     await store.remove(name);
+  }
+  if (isHomelabMode() && url.startsWith(PLUGINS_ORIGIN)) {
+    throw new Error('Remote plugin downloads are disabled in homelab mode.');
   }
   const res = await fetch(url, { signal });
   if (!res.ok || !res.body) throw new Error(`plugin download failed: ${res.status}`);

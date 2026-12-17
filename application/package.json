@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "pnpm --filter web --fail-if-no-match dev",
     "build": "pnpm --filter shared --fail-if-no-match build && pnpm --filter web --fail-if-no-match build",
+    "build:homelab": "pnpm --filter shared --fail-if-no-match build && pnpm --filter web --fail-if-no-match build:homelab",
     "shared:build": "pnpm --filter shared --fail-if-no-match build",
     "shared:watch": "pnpm --filter shared --fail-if-no-match build --watch",
     "desktop:dev": "pnpm --filter desktop --fail-if-no-match dev",

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { OAuthProvider } from '../auth';
 import { detectPlatform } from '../devices';
 import { isBetaHost } from '../hosts';
+import { isHomelabMode } from '../homelab';
 import { AppleIcon, GithubIcon, GoogleIcon, PROVIDER_CONTINUE_KEY, PROVIDER_ORDER } from '../providerIcons';
 import { Checkbox } from '../ui';
 
@@ -20,7 +21,7 @@ export const OAUTH_ORDER = PROVIDER_ORDER;
 /** The provider logins return to use.privacynotes.app, never to the beta
  *  site, so on beta the buttons stay disabled and only the phrase signs in
  *  (GitHub #847). */
-export const OAUTH_OFF = isBetaHost();
+export const OAUTH_OFF = isBetaHost() || isHomelabMode();
 
 export const OAUTH_META: Record<OAuthProvider, {
   Icon: () => ReactNode;

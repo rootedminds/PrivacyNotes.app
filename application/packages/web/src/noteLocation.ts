@@ -5,6 +5,7 @@
  */
 import { clipGraphemes } from './clipText';
 import { MAP_ORIGIN } from './hosts';
+import { isHomelabMode } from './homelab';
 
 /** The tracker key that holds the place. */
 export const LOCATION_KEY = 'location';
@@ -100,6 +101,13 @@ export interface MapSource {
  * beside the clipper's /clip-fetch). The map reads only what this returns.
  */
 export function mapSource(): MapSource {
+  if (isHomelabMode()) {
+    return {
+      tiles: 'pmtiles://https://homelab.invalid/tiles.pmtiles',
+      glyphs: 'https://homelab.invalid/fonts/{fontstack}/{range}.pbf',
+      sprite: 'https://homelab.invalid/sprites/v4',
+    };
+  }
   return {
     tiles: `pmtiles://${MAP_ORIGIN}/${MAP_FILE}`,
     glyphs: `${MAP_ORIGIN}/fonts/{fontstack}/{range}.pbf`,

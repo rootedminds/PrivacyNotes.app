@@ -8,6 +8,7 @@ import { switchWouldWipe } from '../authStorage';
 import { LoadingScreen } from '../LoadingScreen';
 import { isSyncPaused, setSyncPaused } from '../syncPause';
 import { Button, ButtonRow, Callout, StatusLine } from '../ui';
+import { hasHomelabSyncServer, isHomelabMode } from '../homelab';
 import { isInstalledApp } from './shared';
 
 /** Turn raw transport / Edge Function strings into plain human copy so users
@@ -54,7 +55,9 @@ export function SignInStep({
 }) {
   const { t } = useTranslation('auth');
   const { signInWithPhrase, createLocalVault } = useAuth();
-  const isLocalOnlyFlow = freshVault && syncOn === false && isInstalledApp();
+  const isLocalOnlyFlow =
+    (freshVault && syncOn === false && (isInstalledApp() || isHomelabMode())) ||
+    (isHomelabMode() && !hasHomelabSyncServer());
   const [busy, setBusy] = useState(false);
   const [slow, setSlow] = useState(false);
   const [error, setError] = useState<string | null>(null);

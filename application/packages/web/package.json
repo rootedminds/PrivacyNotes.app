@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:homelab": "vite --mode homelab",
     "build": "tsc --noEmit && vite build",
+    "build:homelab": "tsc --noEmit && vite build --mode homelab",
     "preview": "vite preview"
   },
   "dependencies": {

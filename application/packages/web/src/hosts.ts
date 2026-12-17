@@ -1,3 +1,5 @@
+import { isHomelabMode } from './homelab';
+
 /**
  * Host detection for the marketing/app domain split, switched on the runtime
  * hostname like demo.ts. Imports NO app modules, so early boot code can read it.
@@ -52,6 +54,7 @@ const OFFICIAL_SYNC_HOSTNAME = 'sync.privacynotes.app';
  * update checks): the person running it chose not to send us anything.
  */
 export function usesOfficialServer(): boolean {
+  if (isHomelabMode()) return false;
   return isOfficialSyncUrl(import.meta.env.VITE_SUPABASE_URL);
 }
 
