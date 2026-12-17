@@ -55,6 +55,16 @@ pnpm --filter desktop android:icons
 pnpm --filter desktop android:build:homelab
 ```
 
+### GitHub Actions Release Builds (Web, Android Signed APK, Desktop)
+
+[.github/workflows/homelab-build.yml](.github/workflows/homelab-build.yml) builds release artifacts for all supported platforms:
+* **Web + Server:** `privacynotes-homelab-web-and-server`
+* **Desktop (Linux, macOS, Windows):** `privacynotes-homelab-desktop-{linux,macos,windows}`
+* **Android Signed Release APK:** `privacynotes-homelab-android-release-apk`
+  * To keep a persistent signing key so future APK updates upgrade in place without uninstalling, generate a keystore once (`keytool -genkeypair -v -keystore homelab-release.jks -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 10000 -alias homelab`) and add three GitHub Actions Secrets: `ANDROID_KEYSTORE_BASE64` (`base64 -i homelab-release.jks`), `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`.
+  * If those secrets are not set, the workflow generates an ephemeral release keystore automatically.
+  * Note: Release Android APKs enforce HTTPS (`usesCleartextTraffic=false`), so point the app to an `https://` homelab URL (via Caddy/Tailscale/Nginx).
+
 When you open the Android app:
 1. On the onboarding screen (or later in **Settings → ID & Sync**), enter your Homelab Server URL (for example `https://notes.home.arpa` or `http://192.168.1.50:8787`) and tap **Test & Save Server**.
 2. Create a new recovery phrase or enter the same phrase you used in your browser to sync encrypted notes across devices.

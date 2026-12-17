@@ -1,9 +1,15 @@
-name: Homelab Build (Android APK & Web/Server)
+name: Homelab Release Builds (Web, Android APK, Desktop)
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'GitHub Release tag (defaults to homelab-latest)'
+        required: false
+        default: 'homelab-latest'
   push:
     branches: [main]
+    tags: ['v*']
 
 permissions:
   contents: read
@@ -62,7 +68,7 @@ jobs:
             homelab-server/Caddyfile
             HOMELAB.md
 
-  android-apk:
+  android-release-apk:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -111,14 +117,166 @@ jobs:
         working-directory: application
         run: pnpm install --frozen-lockfile
 
-      - name: Apply Android Icons & Build Homelab APK (Debug-signed for sideloading)
+      - name: Configure Android Release Signing Keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          ANDROID_DIR="${{ github.workspace }}/application/packages/desktop/src-tauri/gen/android"
+          JKS_PATH="$ANDROID_DIR/app/homelab-release.jks"
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "Using persistent signing keystore from GitHub Secrets"
+            echo "$KEYSTORE_B64" | base64 -d > "$JKS_PATH"
+          else
+            echo "No ANDROID_KEYSTORE_BASE64 secret found; generating an ephemeral release keystore"
+            KEY_ALIAS="homelab"
+            KEY_PASSWORD="$(openssl rand -hex 16)"
+            keytool -genkeypair -v \
+              -keystore "$JKS_PATH" \
+              -storetype PKCS12 \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -alias "$KEY_ALIAS" \
+              -storepass "$KEY_PASSWORD" \
+              -keypass "$KEY_PASSWORD" \
+              -dname "CN=Homelab,O=SelfHosted,C=US"
+          fi
+          cat > "$ANDROID_DIR/keystore.properties" <<EOF
+          storeFile=$JKS_PATH
+          keyAlias=$KEY_ALIAS
+          password=$KEY_PASSWORD
+          EOF
+
+      - name: Apply Android Icons & Build Signed Release APK
         working-directory: application
         run: |
           pnpm --filter desktop android:icons
-          pnpm --filter desktop android:build:homelab:debug
+          pnpm --filter desktop android:build:homelab
 
-      - name: Upload Homelab Android APK
+      - name: Upload Signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: privacynotes-homelab-android-apk
+          name: privacynotes-homelab-android-release-apk
           path: application/packages/desktop/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+
+  desktop-release:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux
+          - os: macos-latest
+            platform: macos
+          - os: windows-latest
+            platform: windows
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: application/package.json
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: application/pnpm-lock.yaml
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: application/packages/desktop/src-tauri
+
+      - name: Install Linux Tauri system dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libssl-dev \
+            libxdo-dev \
+            libgtk-3-dev \
+            libgstreamer1.0-dev \
+            libgstreamer-plugins-base1.0-dev \
+            gstreamer1.0-plugins-bad \
+            gstreamer1.0-plugins-good
+
+      - name: Install JS dependencies
+        working-directory: application
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Homelab Desktop Release (${{ matrix.platform }})
+        working-directory: application
+        run: pnpm --filter desktop build:homelab
+
+      - name: Upload Desktop Release Bundles (${{ matrix.platform }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: privacynotes-homelab-desktop-${{ matrix.platform }}
+          path: |
+            application/packages/desktop/src-tauri/target/release/bundle/**/*.dmg
+            application/packages/desktop/src-tauri/target/release/bundle/**/*.app.tar.gz
+            application/packages/desktop/src-tauri/target/release/bundle/**/*.exe
+            application/packages/desktop/src-tauri/target/release/bundle/**/*.msi
+            application/packages/desktop/src-tauri/target/release/bundle/**/*.deb
+            application/packages/desktop/src-tauri/target/release/bundle/**/*.AppImage
+
+  publish-release:
+    needs: [test-and-web, android-release-apk, desktop-release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Prepare release assets
+        run: |
+          mkdir -p release-assets
+          if [ -d artifacts/privacynotes-homelab-web-and-server ]; then
+            tar -czf release-assets/privacynotes-homelab-web-and-server.tar.gz -C artifacts/privacynotes-homelab-web-and-server .
+          fi
+          find artifacts/privacynotes-homelab-android-release-apk -type f -name '*.apk' -exec cp {} release-assets/ \;
+          for p in linux macos windows; do
+            if [ -d "artifacts/privacynotes-homelab-desktop-$p" ]; then
+              find "artifacts/privacynotes-homelab-desktop-$p" -type f \( -name '*.dmg' -o -name '*.app.tar.gz' -o -name '*.exe' -o -name '*.msi' -o -name '*.deb' -o -name '*.AppImage' \) -exec cp {} release-assets/ \;
+            fi
+          done
+          ls -lh release-assets/
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${{ github.ref_name }}"
+            if gh release view "$TAG" --repo "$GH_REPO" >/dev/null 2>&1; then
+              gh release upload "$TAG" release-assets/* --clobber --repo "$GH_REPO"
+            else
+              gh release create "$TAG" release-assets/* --repo "$GH_REPO" --title "Homelab Release ($TAG)" --generate-notes
+            fi
+          else
+            TAG="${{ inputs.release_tag || 'homelab-latest' }}"
+            if gh release view "$TAG" --repo "$GH_REPO" >/dev/null 2>&1; then
+              gh release upload "$TAG" release-assets/* --clobber --repo "$GH_REPO"
+              gh release edit "$TAG" --repo "$GH_REPO" --notes "Automated homelab release build from ${{ github.sha }}"
+            else
+              gh release create "$TAG" release-assets/* --repo "$GH_REPO" --title "Homelab Release ($TAG)" --prerelease --notes "Automated homelab release build from ${{ github.sha }}"
+            fi
+          fi
