@@ -222,7 +222,13 @@ jobs:
         working-directory: application
         run: pnpm install --frozen-lockfile
 
+      - name: Build Homelab Desktop Release (windows)
+        if: matrix.platform == 'windows'
+        working-directory: application
+        run: pnpm --filter desktop exec tauri build --config src-tauri/tauri.homelab.conf.json --bundles nsis
+
       - name: Build Homelab Desktop Release (${{ matrix.platform }})
+        if: matrix.platform != 'windows'
         working-directory: application
         env:
           NO_STRIP: "true"
