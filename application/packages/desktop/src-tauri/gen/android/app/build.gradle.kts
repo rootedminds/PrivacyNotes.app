@@ -38,7 +38,7 @@ android {
     buildToolsVersion = "37.0.0"
     namespace = "app.privacynotes"
     defaultConfig {
-        manifestPlaceholders["usesCleartextTraffic"] = "false"
+        manifestPlaceholders["usesCleartextTraffic"] = "true"
         applicationId = "app.privacynotes"
         minSdk = 24
         targetSdk = 36

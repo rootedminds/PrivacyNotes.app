@@ -257,6 +257,23 @@ test('homelab server full e2e: auth, multi-device sync, blobs, isolation, and .p
     assert.equal(tick.data.status, 'ok');
     assert.equal(tick.data.notes_changed, true);
 
+    const mfaRes = await client2.rpc('mfa_status');
+    assert.equal(mfaRes.error, null);
+    assert.equal(mfaRes.data.available, true);
+    assert.equal(mfaRes.data.satisfied, true);
+
+    const ringRes = await client2.rpc('account_key_ring');
+    assert.equal(ringRes.error, null);
+    assert.equal(ringRes.data.epoch, 1);
+
+    const dmsRes = await client2.rpc('dms_check');
+    assert.equal(dmsRes.error, null);
+    assert.equal(dmsRes.data.wipe_gen, 0);
+
+    const acctRes = await client2.rpc('account_status');
+    assert.equal(acctRes.error, null);
+    assert.equal(acctRes.data.custodial, false);
+
     const pulled = await client2
       .from('notes')
       .select('*')

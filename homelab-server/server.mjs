@@ -803,12 +803,41 @@ async function handleRpc(req, res, url) {
   const body = await readJsonBody(req);
 
   if (fn === 'is_pro') return sendJson(res, 200, true);
-  if (fn === 'account_status') return sendJson(res, 200, 'active');
-  if (fn === 'account_key_ring') return sendJson(res, 200, []);
-  if (fn === 'dms_check') return sendJson(res, 200, 'run');
+  if (fn === 'own_storage_open') return sendJson(res, 200, false);
+  if (fn === 'account_status') {
+    return sendJson(res, 200, {
+      managed: false,
+      deleted: false,
+      canonical_uid: authCtx.claims.sub,
+      wrong_login: false,
+      setup_enabled: false,
+      custodial: false,
+      connections: [],
+    });
+  }
+  if (fn === 'account_key_ring') {
+    return sendJson(res, 200, { epoch: 1, key_ring: null, rotated_at: null });
+  }
+  if (fn === 'dms_check') {
+    return sendJson(res, 200, { months: null, wipe_gen: 0, wiped_at: null, deletes_on: null });
+  }
   if (fn === 'dms_set') return sendJson(res, 200, true);
-  if (fn === 'mfa_status') return sendJson(res, 200, { enrolled: false, verified: true });
-  if (fn === 'custodial_release_pending' || fn === 'custodial_release_notices') return sendJson(res, 200, []);
+  if (fn === 'mfa_status') {
+    return sendJson(res, 200, {
+      available: true,
+      setup_enabled: false,
+      enrolled: false,
+      satisfied: true,
+      provider: 'phrase',
+      wrong_login: false,
+      can_enroll: false,
+      reason: null,
+    });
+  }
+  if (fn === 'custodial_release_pending') return sendJson(res, 200, []);
+  if (fn === 'custodial_release_notices') {
+    return sendJson(res, 200, { now: new Date().toISOString(), times: [] });
+  }
   if (fn === 'get_my_storage_subs') return sendJson(res, 200, []);
   if (fn === 'get_storage_sub_status' || fn === 'has_active_storage_sub') return sendJson(res, 200, false);
 
